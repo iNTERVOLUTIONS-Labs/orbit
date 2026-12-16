@@ -49,7 +49,11 @@ EOF
 # copia a mano la prueba compararía el vhost con algo que no existe en ningún
 # servidor.
 sed -n "/^cat > \/etc\/nginx\/snippets\/orbit-security.conf <<'EOF'/,/^EOF/p" \
-  "$ORBIT_ROOT/install.sh" | sed '1d;$d' > "$NG/snippets/orbit-security.conf"
+  "$ORBIT_ROOT/install.sh" | sed '1d;$d' \
+  | sed "s#/etc/nginx/orbit-local.d/#$NG/local.d/#" > "$NG/snippets/orbit-security.conf"
+# Un ajuste propio del servidor, como el que pondría quien lo administra.
+mkdir -p "$NG/local.d"
+printf 'location = /ajuste-local { return 204; }\n' > "$NG/local.d/prueba.conf"
 
 cat > "$NG/snippets/orbit-ssl.conf" <<'EOF'
 ssl_protocols TLSv1.2 TLSv1.3;
@@ -122,6 +126,7 @@ issue_cert spa.test
 BACKPORT=$((18099 + ${ORBIT_TEST_PORT_OFFSET:-0}))
 mkdir -p "$TMP/back"
 printf 'respuesta del backend\n' > "$TMP/back/index.html"
+printf 'Sitemap: https://proxy.test/sitemap.xml\n' > "$TMP/back/robots.txt"
 python3 -m http.server "$BACKPORT" --bind 127.0.0.1 --directory "$TMP/back" >/dev/null 2>&1 &
 BACKPID=$!
 mkapp proxyapp node "$BACKPORT" "proxy.test"
@@ -757,6 +762,15 @@ check "estática ruta inventada" "404" \
   "$(H -H 'Host: sincert.test' "http://127.0.0.1:$HTTP_PORT/una/ruta/inventada")"
 check "proxy al puerto interno" "respuesta del backend" \
   "$(BODYS proxy.test "https://proxy.test:$HTTPS_PORT/")"
+
+# El robots.txt de Next o de Django lo genera la app: un 'location =' en el
+# snippet compartido lo buscaba en disco y contestaba 404.
+check "robots.txt lo contesta la app" "Sitemap: https://proxy.test/sitemap.xml" \
+  "$(BODYS proxy.test "https://proxy.test:$HTTPS_PORT/robots.txt")"
+check "orbit-local.d se incluye en una app con proceso" "204" \
+  "$(HS proxy.test "https://proxy.test:$HTTPS_PORT/ajuste-local")"
+check "y en una estática" "204" \
+  "$(HS concert.test "https://concert.test:$HTTPS_PORT/ajuste-local")"
 
 section "Estáticos de Python servidos por nginx"
 check "/static/ desde disco" "body{color:red}" \

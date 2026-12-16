@@ -632,11 +632,17 @@ add_header Permissions-Policy        "geolocation=(), microphone=(), camera=(), 
 add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
 
 location = /favicon.ico { access_log off; log_not_found off; }
-location = /robots.txt  { access_log off; log_not_found off; }
 location ~ /\.(?!well-known) { deny all; access_log off; log_not_found off; }
 location ~* \.(env|log|sql|sqlite|bak|old|swp|ini|yml|yaml|toml)$ { deny all; }
 location ^~ /.git/ { deny all; }
+
+# Ajustes propios de este servidor: Orbit no escribe nunca en esa carpeta.
+include /etc/nginx/orbit-local.d/*.conf;
 EOF
+# 'robots.txt' no está arriba a propósito: un 'location =' sin proxy_pass gana
+# al de la app y busca el fichero en disco, así que el que genera una app con
+# proceso (Next, Django) daba 404.
+install -d -m 0755 /etc/nginx/orbit-local.d
 
 cat > /etc/nginx/snippets/orbit-ssl.conf <<'EOF'
 ssl_protocols TLSv1.2 TLSv1.3;

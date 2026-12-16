@@ -1254,6 +1254,10 @@ Que `/usr/local/bin/orbit`, cada carpeta por encima de él (y las del fichero re
 
 Las webs que sirve nginx llevan las seis cabeceras del snippet (§7.4b). Delante de una app con proceso, en cambio, **manda la de la app**: Next, Django o Laravel suelen traer las suyas, y nginx añadía las de Orbit encima —dos `X-Frame-Options`, dos HSTS con valores distintos, uno con `preload` y otro sin él—. Cada `location` que hace `proxy_pass` emite las seis con un valor que sale de un `map` sobre `$upstream_http_<cabecera>`: vacía en la respuesta de la app, el valor de Orbit; con valor, vacío, y nginx no emite un `add_header` vacío. El HSTS va además por `$https`, como en el resto del vhost. Los maps viven en `conf.d/02-orbit-headers.conf`, que escribe `render_nginx` —no `install.sh`— para que lleguen a los servidores instalados con el siguiente despliegue. La CSP del `orbit.json` se sigue emitiendo siempre: es configuración explícita de quien despliega, y dos CSP se aplican las dos.
 
+### 9.4 Ajustes propios del servidor: `orbit-local.d` (1.5.2)
+
+`install.sh` reescribe `snippets/orbit-security.conf` entero en cada pasada, así que lo que alguien añadiera a mano ahí duraba hasta la siguiente. El snippet termina incluyendo `/etc/nginx/orbit-local.d/*.conf`: se carga dentro de cada `server` y Orbit sólo crea la carpeta, nunca escribe en ella. Un comodín sin ficheros no es un error para nginx. Lo que necesite el nivel `http` (un `map`) va en `conf.d/`, con cualquier nombre que no lleve `orbit`.
+
 ## 10. Estructura del código
 
 Un solo fichero, organizado en secciones separadas por cabeceras:

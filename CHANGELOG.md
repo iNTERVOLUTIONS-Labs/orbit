@@ -77,6 +77,18 @@ porque un `reset-failed` sólo esconde la señal.
   pero un vhost escrito con el nginx de Ubuntu 24.04 se quedaba con la forma
   antigua después de actualizar el sistema. `doctor` lo detecta y lo regenera.
 
+### Corregido — el `robots.txt` de una app con proceso daba 404
+
+El snippet de seguridad llevaba un `location = /robots.txt` para no ensuciar el
+log. Sin `proxy_pass` dentro, ganaba al de la app y buscaba el fichero en disco:
+el que genera Next o Django no se servía nunca, y con él se perdía el `Sitemap`.
+
+### Añadido — `/etc/nginx/orbit-local.d/`, para los ajustes propios del servidor
+
+Lo que se retocaba a mano en los snippets lo pisaba la siguiente pasada del
+instalador. Ahora cada vhost incluye `orbit-local.d/*.conf`, a nivel de `server`,
+y Orbit no escribe ahí. Llega con `install.sh`, que es quien escribe el snippet.
+
 ### Añadido — `orbit cf-purge`: vaciar la caché de Cloudflare tras desplegar
 
 Con una regla de caché de HTML en Cloudflare —lo que se hace para que una web
